@@ -920,15 +920,30 @@ src="https://www.facebook.com/tr?id=1065466803216196&ev=PageView&noscript=1"
           var card = a.closest ? a.closest('article[data-short]') : null;
           if (card) key = card.getAttribute('data-short');
         }
-        if (!key && window._modalShort) key = window._modalShort;
-        if (!key) return;
+        // Only the modal order button may inherit the last-viewed product; general
+        // WhatsApp buttons must never inherit it (else a general click after opening
+        // a modal would be misattributed to that product).
+        if (!key && window._modalShort && a.id === 'modalOrder') key = window._modalShort;
         var pr = a.getAttribute('data-price') || '';
+        if (key) {
+          try {
+            if (typeof StoreDB !== 'undefined' && StoreDB.recordSale) StoreDB.recordSale(key, pr);
+          } catch(err){}
+        }
+        // Meta Pixel: WhatsApp click fires WhatsAppClick (custom event — purchase INTENT only, never a Purchase)
+        // AND InitiateCheckout (standard event), each once per click, on the same click.
+        // Product buttons carry the product key + price; general WhatsApp buttons fire
+        // both events with a general label, no sale counted, no value.
         try {
-          if (typeof StoreDB !== 'undefined' && StoreDB.recordSale) StoreDB.recordSale(key, pr);
-        } catch(err){}
-        // Meta Pixel: WhatsApp order click = WhatsAppClick (custom event — purchase INTENT only, never a Purchase; fires once per click on a product order button; product ID in content_ids).
-        try {
-          if (typeof fbq !== 'undefined') fbq('trackCustom', 'WhatsAppClick', {content_name: key, content_ids: [key], content_type: 'product', value: pr, currency: 'MAD'});
+          if (typeof fbq !== 'undefined') {
+            if (key) {
+              fbq('trackCustom', 'WhatsAppClick', {content_name: key, content_ids: [key], content_type: 'product', value: pr, currency: 'MAD'});
+              fbq('track', 'InitiateCheckout', {content_name: key, content_ids: [key], content_type: 'product', value: pr, currency: 'MAD'});
+            } else {
+              fbq('trackCustom', 'WhatsAppClick', {content_name: 'WhatsApp General', content_type: 'product', currency: 'MAD'});
+              fbq('track', 'InitiateCheckout', {content_name: 'WhatsApp General', currency: 'MAD'});
+            }
+          }
         } catch(err){}
       });
 
