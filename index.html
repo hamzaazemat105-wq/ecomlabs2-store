@@ -932,16 +932,16 @@ src="https://www.facebook.com/tr?id=1065466803216196&ev=PageView&noscript=1"
         }
         // Meta Pixel: WhatsApp click fires WhatsAppClick (custom event — purchase INTENT only, never a Purchase)
         // AND InitiateCheckout (standard event), each once per click, on the same click.
-        // Product buttons carry the product key + price; general WhatsApp buttons fire
-        // both events with a general label, no sale counted, no value.
+        // No product names, keys or IDs are sent to Meta — only the price (value) and currency.
+        // Product buttons carry value + currency; general WhatsApp buttons carry currency only.
         try {
           if (typeof fbq !== 'undefined') {
             if (key) {
-              fbq('trackCustom', 'WhatsAppClick', {content_name: key, content_ids: [key], content_type: 'product', value: pr, currency: 'MAD'});
-              fbq('track', 'InitiateCheckout', {content_name: key, content_ids: [key], content_type: 'product', value: pr, currency: 'MAD'});
+              fbq('trackCustom', 'WhatsAppClick', {value: pr, currency: 'MAD'});
+              fbq('track', 'InitiateCheckout', {value: pr, currency: 'MAD'});
             } else {
-              fbq('trackCustom', 'WhatsAppClick', {content_name: 'WhatsApp General', content_type: 'product', currency: 'MAD'});
-              fbq('track', 'InitiateCheckout', {content_name: 'WhatsApp General', currency: 'MAD'});
+              fbq('trackCustom', 'WhatsAppClick', {currency: 'MAD'});
+              fbq('track', 'InitiateCheckout', {currency: 'MAD'});
             }
           }
         } catch(err){}
@@ -1022,9 +1022,9 @@ src="https://www.facebook.com/tr?id=1065466803216196&ev=PageView&noscript=1"
         document.getElementById('modalBest').style.display = card.getAttribute('data-bestseller') === '1' ? '' : 'none';
         if (typeof renderModalRating === 'function') renderModalRating(card);
         setWhatsAppLinks(document.body.getAttribute('data-lang') || 'ar');
-        // Meta Pixel: product view = ViewContent (once per modal open; product ID in content_ids).
+        // Meta Pixel: product view = ViewContent (once per modal open; price + currency only, no product name/key/ID).
         try {
-          if (typeof fbq !== 'undefined') fbq('track', 'ViewContent', {content_name: pShort, content_ids: [pShort], content_type: 'product', value: btn.getAttribute('data-price'), currency: 'MAD'});
+          if (typeof fbq !== 'undefined') fbq('track', 'ViewContent', {value: btn.getAttribute('data-price'), currency: 'MAD'});
         } catch(err){}
         modal.classList.add('open');
         document.body.style.overflow = 'hidden';
