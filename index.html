@@ -409,6 +409,7 @@ src="https://www.facebook.com/tr?id=1065466803216196&ev=PageView&noscript=1"
     .modal-badges span { font-size: .78rem; font-weight: 800; padding: 4px 12px; border-radius: 999px; }
     .badge-stock { background: rgba(46,213,115,.15); color: #2ed573; }
     .badge-stock.out { background: rgba(255,71,87,.15); color: #ff4757; }
+    .order-btn.disabled { opacity: .45; pointer-events: none; cursor: not-allowed; }
     .badge-best { background: rgba(255,138,92,.15); color: #ff8a5c; }
     /* Guarantee cards */
     .guarantee-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
@@ -913,10 +914,23 @@ src="https://www.facebook.com/tr?id=1065466803216196&ev=PageView&noscript=1"
       var generalLinks = document.querySelectorAll('.whatsapp-general');
       var orderLinks = document.querySelectorAll('a.order-btn[data-product]');
 
+      // Out-of-stock products: disable their card order buttons (greyed out, "سطوك فارغ").
+      document.querySelectorAll('.product-card[data-stock="0"] a.order-btn').forEach(function (b) {
+        b.classList.add('disabled');
+        b.setAttribute('aria-disabled', 'true');
+        b.textContent = 'سطوك فارغ';
+        b.setAttribute('data-ar', 'سطوك فارغ');
+        b.setAttribute('data-fr', 'Rupture de stock');
+      });
+
       // Every WhatsApp order click = +1 sale automatically (with session dedup)
       document.addEventListener('click', function(e){
         var a = e.target.closest ? e.target.closest('a[href*="wa.me"]') : null;
         if (!a) return;
+        // Disabled order buttons (out-of-stock products) must not open WhatsApp,
+        // count a sale, or fire Pixel events.
+        if (a.classList.contains('disabled') || a.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+        if (a.closest && a.closest('article[data-stock="0"]')) { e.preventDefault(); return; }
         // Get the sales key (data-short) - from parent card or modal
         var key = a.getAttribute('data-short') || '';
         if (!key) {
@@ -1031,6 +1045,21 @@ src="https://www.facebook.com/tr?id=1065466803216196&ev=PageView&noscript=1"
           stockBadge.setAttribute('data-ar', outOfStock ? '🔴 سطوك فارغ' : '🟢 متوفر');
           stockBadge.setAttribute('data-fr', outOfStock ? '🔴 Rupture de stock' : '🟢 Disponible');
           stockBadge.classList.toggle('out', outOfStock);
+        }
+        // Out-of-stock products: disable the modal order button too.
+        var outStock = card.getAttribute('data-stock') === '0';
+        var langNow = document.body.getAttribute('data-lang') || 'ar';
+        modalOrder.classList.toggle('disabled', outStock);
+        if (outStock) {
+          modalOrder.setAttribute('aria-disabled', 'true');
+          modalOrder.textContent = langNow === 'fr' ? 'Rupture de stock' : 'سطوك فارغ';
+          modalOrder.setAttribute('data-ar', 'سطوك فارغ');
+          modalOrder.setAttribute('data-fr', 'Rupture de stock');
+        } else {
+          modalOrder.removeAttribute('aria-disabled');
+          modalOrder.textContent = langNow === 'fr' ? 'Commander sur WhatsApp' : 'طلب عبر واتساب';
+          modalOrder.setAttribute('data-ar', 'طلب عبر واتساب');
+          modalOrder.setAttribute('data-fr', 'Commander sur WhatsApp');
         }
         if (typeof renderModalRating === 'function') renderModalRating(card);
         setWhatsAppLinks(document.body.getAttribute('data-lang') || 'ar');
